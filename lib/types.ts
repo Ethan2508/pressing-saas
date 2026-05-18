@@ -3,7 +3,9 @@ export type OrderStatus = 'en_cours' | 'pret' | 'recupere'
 export interface Client {
   id: string
   phone: string
-  name: string | null
+  first_name: string | null
+  last_name: string | null
+  name: string | null       // legacy
   created_at: string
 }
 
@@ -31,4 +33,10 @@ export interface CreateOrderPayload {
 
 export interface UpdateOrderPayload {
   status: OrderStatus
+}
+
+export interface CreateClientPayload {
+  phone: string
+  first_name?: string
+  last_name?: string
 }

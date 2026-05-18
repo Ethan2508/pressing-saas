@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendSMS, smsCreation } from '@/lib/twilio'
-import { addWorkingDays, toDateInput } from '@/lib/utils'
+import { addWorkingDays, toDateInput, formatPhone } from '@/lib/utils'
 import type { CreateOrderPayload } from '@/lib/types'
 
 /**
@@ -81,23 +81,29 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Au moins un article est requis' }, { status: 400 })
   }
 
-  const cleanPhone = phone.trim()
+  const cleanPhone = formatPhone(phone.trim())
 
   // Date prévue : j+3 jours ouvrés si non fournie
   const finalExpectedDate = expected_date || toDateInput(addWorkingDays(new Date(), 3))
 
-  // Upsert client (create if new, ignore conflict if existing)
-  const { data: client, error: clientError } = await supabase
+  // Find-or-create client (ne jamais écraser les données existantes depuis le formulaire commande)
+  let { data: client } = await supabase
     .from('clients')
-    .upsert(
-      { phone: cleanPhone, name: name?.trim() || null },
-      { onConflict: 'phone', ignoreDuplicates: false }
-    )
-    .select()
+    .select('id, phone, name, first_name, last_name')
+    .eq('phone', cleanPhone)
     .single()
 
-  if (clientError) {
-    return NextResponse.json({ error: clientError.message }, { status: 500 })
+  if (!client) {
+    const { data: newClient, error: insertError } = await supabase
+      .from('clients')
+      .insert({ phone: cleanPhone, name: name?.trim() || null })
+      .select()
+      .single()
+
+    if (insertError) {
+      return NextResponse.json({ error: insertError.message }, { status: 500 })
+    }
+    client = newClient
   }
 
   // Créer la commande

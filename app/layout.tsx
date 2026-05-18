@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
-import { Plus, Scissors } from 'lucide-react'
+import { Plus, Scissors, Users } from 'lucide-react'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -22,6 +22,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
               <span className="font-bold text-white text-base tracking-tight">Pressing</span>
             </a>
+          <div className="flex items-center gap-2">
+            <a
+              href="/clients"
+              className="flex items-center gap-1.5 text-slate-300 hover:text-white font-medium px-3 py-1.5 rounded-lg hover:bg-white/10 text-sm transition-all"
+            >
+              <Users size={14} />
+              Clients
+            </a>
             <a
               href="/orders/new"
               className="flex items-center gap-1.5 bg-violet-500 hover:bg-violet-400 text-white font-semibold px-3.5 py-2 rounded-lg text-sm active:scale-95 transition-all shadow-sm"
@@ -29,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Plus size={15} />
               Nouvelle commande
             </a>
+          </div>
           </div>
         </header>
         <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>

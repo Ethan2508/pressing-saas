@@ -17,7 +17,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { ARTICLES } from '@/lib/articles'
-import { addWorkingDays, toDateInput } from '@/lib/utils'
+import { addWorkingDays, toDateInput, displayName } from '@/lib/utils'
 
 interface ArticleItem {
   name: string
@@ -27,6 +27,8 @@ interface ArticleItem {
 interface ClientSuggestion {
   id: string
   phone: string
+  first_name: string | null
+  last_name: string | null
   name: string | null
 }
 
@@ -81,7 +83,7 @@ export default function NewOrderPage() {
 
   const selectSuggestion = (c: ClientSuggestion) => {
     setPhone(c.phone)
-    setClientName(c.name ?? '')
+    setClientName(displayName(c))
     setShowSuggestions(false)
     setSuggestions([])
   }
@@ -236,8 +238,10 @@ export default function NewOrderPage() {
                         >
                           <User size={13} className="text-slate-400 shrink-0" />
                           <span className="text-sm font-medium text-slate-700">{c.phone}</span>
-                          {c.name && (
-                            <span className="text-xs text-slate-400 ml-auto">{c.name}</span>
+                          {(c.first_name || c.last_name || c.name) && (
+                            <span className="text-xs text-slate-400 ml-auto">
+                              {displayName(c)}
+                            </span>
                           )}
                         </button>
                       </li>
