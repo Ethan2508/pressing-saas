@@ -17,6 +17,7 @@ export interface Order {
   created_at: string
   ready_at: string | null
   picked_up_at: string | null
+  sms_sent_manually: boolean
   clients?: Client
 }
 

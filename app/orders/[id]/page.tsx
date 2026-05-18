@@ -11,6 +11,7 @@ import {
   StickyNote,
   Check,
   User,
+  MessageSquare,
 } from 'lucide-react'
 import type { Order, OrderStatus } from '@/lib/types'
 import StatusBadge from '@/components/StatusBadge'
@@ -54,6 +55,8 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [updating, setUpdating] = useState(false)
+  const [smsSending, setSmsSending] = useState(false)
+  const [smsSuccess, setSmsSuccess] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -83,6 +86,26 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
       setError('Erreur réseau')
     } finally {
       setUpdating(false)
+    }
+  }
+
+  const handleSendSMS = async () => {
+    setSmsSending(true)
+    setError('')
+    try {
+      const res = await fetch(`/api/orders/${params.id}/sms`, { method: 'POST' })
+      const data = await res.json()
+      if (res.ok) {
+        setSmsSuccess(true)
+        setOrder((prev) => prev ? { ...prev, sms_sent_manually: true } : prev)
+        setTimeout(() => setSmsSuccess(false), 3000)
+      } else {
+        setError(data.error ?? "Erreur lors de l'envoi du SMS")
+      }
+    } catch {
+      setError('Erreur réseau')
+    } finally {
+      setSmsSending(false)
     }
   }
 
@@ -258,6 +281,32 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
             <Check size={16} />
           )}
           {updating ? 'Mise à jour…' : transition.label}
+        </button>
+      )}
+
+      {/* Bouton SMS manuel */}
+      {order.status !== 'recupere' && (
+        <button
+          onClick={handleSendSMS}
+          disabled={smsSending || order.sms_sent_manually}
+          className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition active:scale-[0.98] mt-2 border ${
+            smsSuccess
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              : order.sms_sent_manually
+              ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-default'
+              : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {smsSending ? (
+            <span className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+          ) : (
+            <MessageSquare size={14} />
+          )}
+          {smsSuccess
+            ? 'SMS envoyé !'
+            : order.sms_sent_manually
+            ? 'SMS déjà envoyé'
+            : 'Envoyer SMS au client'}
         </button>
       )}
 

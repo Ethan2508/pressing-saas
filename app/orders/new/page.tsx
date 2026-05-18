@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Phone,
   User,
@@ -14,37 +14,92 @@ import {
   LayoutDashboard,
   RotateCcw,
   CheckCircle,
+  ChevronDown,
 } from 'lucide-react'
+import { ARTICLES } from '@/lib/articles'
+import { addWorkingDays, toDateInput } from '@/lib/utils'
+
+interface ArticleItem {
+  name: string
+  qty: number
+}
+
+interface ClientSuggestion {
+  id: string
+  phone: string
+  name: string | null
+}
 
 interface Confirmed {
   code: string
   orderId: string
 }
 
+function defaultDate() {
+  return toDateInput(addWorkingDays(new Date(), 3))
+}
+
 export default function NewOrderPage() {
   const [phone, setPhone] = useState('')
   const [clientName, setClientName] = useState('')
-  const [items, setItems] = useState<string[]>([''])
+  const [suggestions, setSuggestions] = useState<ClientSuggestion[]>([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const phoneRef = useRef<HTMLDivElement>(null)
+
+  const [items, setItems] = useState<ArticleItem[]>([{ name: '', qty: 1 }])
   const [note, setNote] = useState('')
-  const [expectedDate, setExpectedDate] = useState('')
+  const [expectedDate, setExpectedDate] = useState(defaultDate)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [confirmed, setConfirmed] = useState<Confirmed | null>(null)
 
-  const addItem = () => setItems([...items, ''])
+  // Autocomplete téléphone
+  useEffect(() => {
+    if (phone.replace(/\D/g, '').length < 3) {
+      setSuggestions([])
+      return
+    }
+    const timer = setTimeout(async () => {
+      const res = await fetch(`/api/clients?phone=${encodeURIComponent(phone)}`)
+      const data = await res.json()
+      setSuggestions(data.clients ?? [])
+      setShowSuggestions(true)
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [phone])
+
+  // Fermer la dropdown si clic extérieur
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (phoneRef.current && !phoneRef.current.contains(e.target as Node)) {
+        setShowSuggestions(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
+
+  const selectSuggestion = (c: ClientSuggestion) => {
+    setPhone(c.phone)
+    setClientName(c.name ?? '')
+    setShowSuggestions(false)
+    setSuggestions([])
+  }
+
+  const addItem = () => setItems([...items, { name: '', qty: 1 }])
   const removeItem = (i: number) => setItems(items.filter((_, idx) => idx !== i))
-  const updateItem = (i: number, val: string) => {
+  const updateItem = (i: number, field: keyof ArticleItem, val: string | number) => {
     const updated = [...items]
-    updated[i] = val
+    updated[i] = { ...updated[i], [field]: val }
     setItems(updated)
   }
 
   const resetForm = () => {
     setPhone('')
     setClientName('')
-    setItems([''])
+    setItems([{ name: '', qty: 1 }])
     setNote('')
-    setExpectedDate('')
+    setExpectedDate(defaultDate())
     setError('')
     setConfirmed(null)
   }
@@ -57,7 +112,9 @@ export default function NewOrderPage() {
       setError('Le numéro de téléphone est requis.')
       return
     }
-    const validItems = items.map((i) => i.trim()).filter(Boolean)
+    const validItems = items
+      .filter((i) => i.name.trim())
+      .map((i) => (i.qty > 1 ? `${i.name} x${i.qty}` : i.name))
     if (!validItems.length) {
       setError('Ajoutez au moins un article.')
       return
@@ -151,20 +208,42 @@ export default function NewOrderPage() {
             <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Client</h2>
           </div>
           <div className="p-4 flex flex-col gap-4">
+            {/* Téléphone + autocomplete */}
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Téléphone <span className="text-red-400">*</span>
               </label>
-              <div className="relative">
-                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <div className="relative" ref={phoneRef}>
+                <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 z-10" />
                 <input
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
                   placeholder="+33 6 xx xx xx xx"
                   className="w-full pl-9 pr-3 py-3 border border-slate-200 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-violet-400"
                   required
                 />
+                {/* Dropdown suggestions */}
+                {showSuggestions && suggestions.length > 0 && (
+                  <ul className="absolute z-20 top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+                    {suggestions.map((c) => (
+                      <li key={c.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectSuggestion(c)}
+                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-violet-50 transition"
+                        >
+                          <User size={13} className="text-slate-400 shrink-0" />
+                          <span className="text-sm font-medium text-slate-700">{c.phone}</span>
+                          {c.name && (
+                            <span className="text-xs text-slate-400 ml-auto">{c.name}</span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
             <div>
@@ -195,18 +274,34 @@ export default function NewOrderPage() {
             {items.map((item, i) => (
               <div key={i} className="flex gap-2 items-center">
                 <span className="text-xs text-slate-400 w-5 text-right shrink-0">{i + 1}.</span>
+                {/* Dropdown article */}
+                <div className="relative flex-1">
+                  <select
+                    value={item.name}
+                    onChange={(e) => updateItem(i, 'name', e.target.value)}
+                    className="w-full appearance-none border border-slate-200 rounded-lg pl-3 pr-8 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-violet-400 text-slate-700"
+                  >
+                    <option value="">— Choisir un article —</option>
+                    {ARTICLES.map((a) => (
+                      <option key={a} value={a}>{a}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                </div>
+                {/* Quantité */}
                 <input
-                  type="text"
-                  value={item}
-                  onChange={(e) => updateItem(i, e.target.value)}
-                  placeholder="ex: veste, pantalon, robe…"
-                  className="flex-1 border border-slate-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400"
+                  type="number"
+                  min={1}
+                  max={99}
+                  value={item.qty}
+                  onChange={(e) => updateItem(i, 'qty', Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-16 border border-slate-200 rounded-lg px-2 py-2.5 text-sm text-center focus:outline-none focus:ring-2 focus:ring-violet-400"
                 />
                 {items.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeItem(i)}
-                    className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition"
+                    className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition shrink-0"
                   >
                     <X size={14} />
                   </button>
@@ -231,7 +326,10 @@ export default function NewOrderPage() {
           </div>
           <div className="p-4 flex flex-col gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Date prévue</label>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                Date prévue
+                <span className="ml-2 text-xs text-slate-400 font-normal">(j+3 jours ouvrés par défaut)</span>
+              </label>
               <input
                 type="date"
                 value={expectedDate}

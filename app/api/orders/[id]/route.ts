@@ -60,9 +60,9 @@ export async function PATCH(
     return NextResponse.json({ error: error?.message ?? 'Commande introuvable' }, { status: 500 })
   }
 
-  // SMS "prêt" (non-bloquant)
-  if (status === 'pret' && order.clients?.phone) {
-    sendSMS(order.clients.phone, smsPret(order.clients.phone)).catch(
+  // SMS "prêt" (non-bloquant) — seulement si pas déjà envoyé manuellement
+  if (status === 'pret' && order.clients?.phone && !order.sms_sent_manually) {
+    sendSMS(order.clients.phone, smsPret(order.clients.phone, params.id)).catch(
       (err) => console.error('[SMS prêt]', err)
     )
   }

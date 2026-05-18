@@ -22,17 +22,22 @@ export async function sendSMS(to: string, body: string): Promise<void> {
 export function smsCreation(
   phone: string,
   items: string[],
+  orderId: string,
   expectedDate?: string | null
 ): string {
   const code = phone.replace(/\D/g, '').slice(-4)
   const dateStr = expectedDate
     ? ` Prêt le ${new Date(expectedDate).toLocaleDateString('fr-FR')}.`
     : ''
-  return `Pressing: Commande enregistrée (code ${code}). Articles: ${items.join(', ')}.${dateStr} Merci !`
+  const appUrl = process.env.APP_URL
+  const trackLink = appUrl ? ` Suivi : ${appUrl}/track/${orderId}` : ''
+  return `Pressing: Commande enregistrée (code ${code}). ${items.join(', ')}.${dateStr}${trackLink} Merci !`
 }
 
-/** SMS envoyé quand la commande passe à "prêt" */
-export function smsPret(phone: string): string {
+/** SMS envoyé quand la commande passe à "prêt" (auto ou manuel) */
+export function smsPret(phone: string, orderId: string): string {
   const code = phone.replace(/\D/g, '').slice(-4)
-  return `Pressing: Votre commande (code ${code}) est prête ! Venez la récupérer. À bientôt !`
+  const appUrl = process.env.APP_URL
+  const trackLink = appUrl ? ` Suivi : ${appUrl}/track/${orderId}` : ''
+  return `Pressing: Votre commande (code ${code}) est prête !${trackLink} À bientôt !`
 }

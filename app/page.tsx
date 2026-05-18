@@ -1,15 +1,15 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
-import { Search, Loader2, PackageOpen, Clock3, CheckCircle2, Layers } from 'lucide-react'
+import { Search, Loader2, PackageOpen, Clock3, CheckCircle2 } from 'lucide-react'
 import type { Order, OrderStatus } from '@/lib/types'
 import OrderCard from '@/components/OrderCard'
 
 const FILTERS = [
-  { value: '', label: 'Toutes' },
   { value: 'en_cours', label: 'En cours' },
   { value: 'pret', label: 'Prêtes' },
   { value: 'recupere', label: 'Récupérées' },
+  { value: '', label: 'Toutes' },
 ]
 
 export default function HomePage() {
@@ -43,13 +43,11 @@ export default function HomePage() {
 
   const enCoursCount = orders.filter((o) => o.status === 'en_cours').length
   const pretCount = orders.filter((o) => o.status === 'pret').length
-  const totalActive = enCoursCount + pretCount
 
   return (
     <div>
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <StatCard icon={<Layers size={16} />} label="Actives" value={totalActive} color="violet" />
+      <div className="grid grid-cols-2 gap-3 mb-6">
         <StatCard icon={<Clock3 size={16} />} label="En cours" value={enCoursCount} color="amber" />
         <StatCard icon={<CheckCircle2 size={16} />} label="Prêtes" value={pretCount} color="emerald" />
       </div>
@@ -116,9 +114,9 @@ function StatCard({
   icon: React.ReactNode
   label: string
   value: number
-  color: 'violet' | 'amber' | 'emerald'
+  color: 'amber' | 'emerald'
 }) {
-  const iconColors = { violet: 'text-violet-500', amber: 'text-amber-500', emerald: 'text-emerald-500' }
+  const iconColors = { amber: 'text-amber-500', emerald: 'text-emerald-500' }
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-3 sm:p-4">
       <div className={`flex items-center gap-1.5 mb-2 ${iconColors[color]}`}>

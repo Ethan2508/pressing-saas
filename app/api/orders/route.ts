@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendSMS, smsCreation } from '@/lib/twilio'
+import { addWorkingDays, toDateInput } from '@/lib/utils'
 import type { CreateOrderPayload } from '@/lib/types'
 
 /**
@@ -82,6 +83,9 @@ export async function POST(request: NextRequest) {
 
   const cleanPhone = phone.trim()
 
+  // Date prévue : j+3 jours ouvrés si non fournie
+  const finalExpectedDate = expected_date || toDateInput(addWorkingDays(new Date(), 3))
+
   // Upsert client (create if new, ignore conflict if existing)
   const { data: client, error: clientError } = await supabase
     .from('clients')
@@ -103,7 +107,7 @@ export async function POST(request: NextRequest) {
       client_id: client.id,
       items: validItems,
       note: note?.trim() || null,
-      expected_date: expected_date || null,
+      expected_date: finalExpectedDate,
       status: 'en_cours',
     })
     .select('*, clients(id, phone, name)')
@@ -114,7 +118,7 @@ export async function POST(request: NextRequest) {
   }
 
   // SMS création (non-bloquant)
-  sendSMS(cleanPhone, smsCreation(cleanPhone, validItems, expected_date)).catch(
+  sendSMS(cleanPhone, smsCreation(cleanPhone, validItems, order.id, finalExpectedDate)).catch(
     (err) => console.error('[SMS création]', err)
   )
 
