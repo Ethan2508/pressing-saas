@@ -1,6 +1,17 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import {
+  ArrowLeft,
+  Phone,
+  Calendar,
+  Clock,
+  CheckCircle2,
+  Package,
+  StickyNote,
+  Check,
+  User,
+} from 'lucide-react'
 import type { Order, OrderStatus } from '@/lib/types'
 import StatusBadge from '@/components/StatusBadge'
 
@@ -9,13 +20,13 @@ const STATUS_TRANSITIONS: Partial<
 > = {
   en_cours: {
     to: 'pret',
-    label: '✓ Marquer comme prête',
-    className: 'bg-green-600 hover:bg-green-700 text-white',
+    label: 'Marquer comme prête',
+    className: 'bg-emerald-600 hover:bg-emerald-500 text-white',
   },
   pret: {
     to: 'recupere',
-    label: '✓ Marquer comme récupérée',
-    className: 'bg-slate-600 hover:bg-slate-700 text-white',
+    label: 'Marquer comme récupérée',
+    className: 'bg-slate-700 hover:bg-slate-600 text-white',
   },
 }
 
@@ -76,15 +87,20 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   }
 
   if (loading) {
-    return <div className="text-center py-16 text-slate-400 text-sm">Chargement…</div>
+    return (
+      <div className="flex items-center justify-center py-20 text-slate-400">
+        <span className="w-5 h-5 border-2 border-slate-200 border-t-slate-400 rounded-full animate-spin mr-2" />
+        <span className="text-sm">Chargement…</span>
+      </div>
+    )
   }
   if (!order) {
     return (
-      <div className="text-center py-16 text-slate-400">
-        <div className="text-4xl mb-3">🔍</div>
-        <div className="text-sm">{error || 'Commande introuvable'}</div>
-        <a href="/" className="text-indigo-500 hover:text-indigo-700 text-sm mt-4 block">
-          ← Retour au tableau de bord
+      <div className="text-center py-20 text-slate-400">
+        <Package size={40} className="mx-auto mb-3 text-slate-300" />
+        <p className="text-sm mb-4">{error || 'Commande introuvable'}</p>
+        <a href="/" className="text-violet-500 hover:text-violet-700 text-sm font-medium">
+          ← Tableau de bord
         </a>
       </div>
     )
@@ -94,37 +110,84 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
   const code = phone.replace(/\D/g, '').slice(-4)
   const transition = STATUS_TRANSITIONS[order.status]
 
+  const steps: { key: OrderStatus; label: string; icon: React.ReactNode }[] = [
+    { key: 'en_cours', label: 'En cours', icon: <Clock size={14} /> },
+    { key: 'pret', label: 'Prête', icon: <CheckCircle2 size={14} /> },
+    { key: 'recupere', label: 'Récupérée', icon: <Check size={14} /> },
+  ]
+  const statusOrder = ['en_cours', 'pret', 'recupere']
+  const currentIdx = statusOrder.indexOf(order.status)
+
   return (
     <div className="max-w-lg mx-auto">
       {/* Header */}
       <div className="flex items-center gap-3 mb-5">
-        <a href="/" className="text-indigo-500 hover:text-indigo-700 text-sm font-medium">
-          ← Retour
+        <a href="/" className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition">
+          <ArrowLeft size={18} />
         </a>
-        <h1 className="text-lg font-bold text-slate-800">Commande #{code}</h1>
+        <h1 className="text-lg font-bold text-slate-800">Détail commande</h1>
       </div>
 
-      {/* Client + statut */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4 flex items-start justify-between">
+      {/* Hero : code + client */}
+      <div className="bg-slate-900 rounded-xl p-5 mb-4 flex items-center justify-between">
         <div>
-          <div className="text-4xl font-black text-indigo-700 tracking-[0.2em]">{code}</div>
+          <p className="text-slate-400 text-xs mb-1 uppercase tracking-widest font-medium">Code client</p>
+          <span className="font-mono text-5xl font-black text-white tracking-[0.3em]">{code}</span>
           {order.clients?.name && (
-            <div className="text-slate-700 font-medium mt-1">{order.clients.name}</div>
+            <div className="flex items-center gap-1.5 mt-2">
+              <User size={12} className="text-slate-400" />
+              <span className="text-slate-300 text-sm">{order.clients.name}</span>
+            </div>
           )}
-          <div className="text-sm text-slate-400 mt-0.5">{phone}</div>
+          <div className="flex items-center gap-1.5 mt-1">
+            <Phone size={12} className="text-slate-400" />
+            <span className="text-slate-400 text-xs">{phone}</span>
+          </div>
         </div>
         <StatusBadge status={order.status} />
       </div>
 
-      {/* Articles */}
+      {/* Progress stepper */}
       <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
-        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-          Articles ({order.items.length})
-        </h2>
-        <ul className="space-y-2">
+        <div className="flex items-center justify-between">
+          {steps.map((step, i) => {
+            const done = currentIdx >= i
+            const active = currentIdx === i
+            return (
+              <div key={step.key} className="flex-1 flex items-center">
+                <div className="flex flex-col items-center gap-1.5">
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all ${
+                    active ? 'bg-violet-600 text-white shadow-sm' :
+                    done ? 'bg-emerald-100 text-emerald-700' :
+                    'bg-slate-100 text-slate-400'
+                  }`}>
+                    {step.icon}
+                  </div>
+                  <span className={`text-xs font-medium ${active ? 'text-violet-600' : done ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {step.label}
+                  </span>
+                </div>
+                {i < steps.length - 1 && (
+                  <div className={`flex-1 h-0.5 mx-2 mb-5 rounded ${currentIdx > i ? 'bg-emerald-300' : 'bg-slate-200'}`} />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Articles */}
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-4">
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50">
+          <Package size={14} className="text-slate-400" />
+          <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Articles · {order.items.length}
+          </h2>
+        </div>
+        <ul className="divide-y divide-slate-100">
           {order.items.map((item, i) => (
-            <li key={i} className="flex items-center gap-2 text-slate-700">
-              <span className="text-slate-400 text-xs w-5 text-right">{i + 1}.</span>
+            <li key={i} className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-700">
+              <span className="text-slate-300 text-xs w-4 text-right shrink-0">{i + 1}.</span>
               {item}
             </li>
           ))}
@@ -134,37 +197,39 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
       {/* Note interne */}
       {order.note && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
-          <h2 className="text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1">
-            Note interne
-          </h2>
+          <div className="flex items-center gap-1.5 mb-1.5">
+            <StickyNote size={13} className="text-amber-500" />
+            <h2 className="text-xs font-semibold text-amber-700 uppercase tracking-wider">Note interne</h2>
+          </div>
           <p className="text-slate-700 text-sm">{order.note}</p>
         </div>
       )}
 
       {/* Dates */}
-      <div className="bg-white rounded-xl border border-slate-200 p-4 mb-4">
-        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-          Dates
-        </h2>
-        <dl className="space-y-2 text-sm">
-          <div className="flex justify-between">
+      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden mb-4">
+        <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 bg-slate-50">
+          <Calendar size={14} className="text-slate-400" />
+          <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Dates</h2>
+        </div>
+        <dl className="divide-y divide-slate-100 text-sm">
+          <div className="flex justify-between px-4 py-2.5">
             <dt className="text-slate-500">Créée le</dt>
             <dd className="text-slate-700">{dt(order.created_at)}</dd>
           </div>
           {order.expected_date && (
-            <div className="flex justify-between">
+            <div className="flex justify-between px-4 py-2.5">
               <dt className="text-slate-500">Date prévue</dt>
-              <dd className="text-slate-700 font-semibold">{d(order.expected_date)}</dd>
+              <dd className="font-semibold text-slate-800">{d(order.expected_date)}</dd>
             </div>
           )}
           {order.ready_at && (
-            <div className="flex justify-between">
+            <div className="flex justify-between px-4 py-2.5">
               <dt className="text-slate-500">Prête le</dt>
-              <dd className="text-green-700">{dt(order.ready_at)}</dd>
+              <dd className="text-emerald-700 font-medium">{dt(order.ready_at)}</dd>
             </div>
           )}
           {order.picked_up_at && (
-            <div className="flex justify-between">
+            <div className="flex justify-between px-4 py-2.5">
               <dt className="text-slate-500">Récupérée le</dt>
               <dd className="text-slate-700">{dt(order.picked_up_at)}</dd>
             </div>
@@ -174,7 +239,8 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
 
       {/* Erreur */}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-4">
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg mb-4 flex items-center gap-2">
+          <span className="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0" />
           {error}
         </div>
       )}
@@ -184,14 +250,22 @@ export default function OrderDetailPage({ params }: { params: { id: string } }) 
         <button
           onClick={() => handleStatusChange(transition.to)}
           disabled={updating}
-          className={`w-full py-4 rounded-xl text-base font-bold transition active:scale-[0.98] disabled:opacity-60 ${transition.className}`}
+          className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-bold transition active:scale-[0.98] disabled:opacity-60 shadow-sm ${transition.className}`}
         >
+          {updating ? (
+            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <Check size={16} />
+          )}
           {updating ? 'Mise à jour…' : transition.label}
         </button>
       )}
 
       {order.status === 'recupere' && (
-        <div className="text-center text-slate-400 text-sm py-4">Commande clôturée ✓</div>
+        <div className="flex items-center justify-center gap-2 text-slate-400 text-sm py-4">
+          <CheckCircle2 size={16} className="text-emerald-400" />
+          Commande clôturée
+        </div>
       )}
     </div>
   )

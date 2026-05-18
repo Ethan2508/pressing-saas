@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
+import { Plus, Scissors } from 'lucide-react'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -12,21 +13,25 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body className={`${inter.className} bg-slate-50 min-h-screen`}>
-        <nav className="bg-indigo-700 text-white shadow-md">
-          <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-            <a href="/" className="text-xl font-bold tracking-tight flex items-center gap-2">
-              🧺 Pressing
+      <body className={`${inter.className} bg-gray-50 min-h-screen`}>
+        <header className="bg-slate-900 sticky top-0 z-20">
+          <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+            <a href="/" className="flex items-center gap-2.5 group">
+              <div className="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center shadow-sm">
+                <Scissors size={15} className="text-white" />
+              </div>
+              <span className="font-bold text-white text-base tracking-tight">Pressing</span>
             </a>
             <a
               href="/orders/new"
-              className="bg-white text-indigo-700 font-semibold px-4 py-2 rounded-lg text-sm hover:bg-indigo-50 active:scale-95 transition"
+              className="flex items-center gap-1.5 bg-violet-500 hover:bg-violet-400 text-white font-semibold px-3.5 py-2 rounded-lg text-sm active:scale-95 transition-all shadow-sm"
             >
-              + Nouvelle commande
+              <Plus size={15} />
+              Nouvelle commande
             </a>
           </div>
-        </nav>
-        <main className="max-w-4xl mx-auto px-4 py-6">{children}</main>
+        </header>
+        <main className="max-w-5xl mx-auto px-4 py-6">{children}</main>
       </body>
     </html>
   )
